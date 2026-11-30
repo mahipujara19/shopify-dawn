@@ -46,6 +46,15 @@
             assign col = b.collection
             assign card_image = b.image
             assign hover_image = nil
+
+            # A card with no product, collection or image (e.g. its product was deleted) is hidden from shoppers.
+            # In the theme editor it still shows a placeholder so the merchant can see and fill the empty slot.
+            if p == blank and col == blank and card_image == blank
+              unless request.design_mode
+                continue
+              endunless
+            endif
+
             if p != blank
               if card_image == blank
                 assign card_image = p.featured_media.preview_image

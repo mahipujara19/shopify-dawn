@@ -34,6 +34,15 @@
         {%- liquid
           assign col = block.settings.collection
           assign card_image = block.settings.image
+
+          # A tile with no collection and no image (e.g. its collection was deleted) is hidden from shoppers.
+          # The theme editor still shows a placeholder so the merchant can see and fill the empty slot.
+          if col == blank and card_image == blank
+            unless request.design_mode
+              continue
+            endunless
+          endif
+
           if card_image == blank and col != blank
             assign card_image = col.featured_image
             if card_image == blank

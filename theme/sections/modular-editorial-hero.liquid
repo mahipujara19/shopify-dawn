@@ -7,6 +7,13 @@
     assign hero_image = s.collection.featured_image
   endif
 
+  # Preload the hero (LCP) image via a Link header so the browser fetches it before parsing the body.
+  # Skipped when a separate mobile image exists, so phones don't preload an image they never show.
+  assign hero_preload = false
+  if s.image_mobile == blank
+    assign hero_preload = true
+  endif
+
   assign link_1 = s.button_link_1
   if link_1 == blank and s.collection != blank
     assign link_1 = s.collection.url
@@ -40,6 +47,7 @@
             sizes: '100vw',
             loading: 'eager',
             fetchpriority: 'high',
+            preload: hero_preload,
             alt: hero_image.alt
         }}
         {%- if s.image_mobile != blank -%}
