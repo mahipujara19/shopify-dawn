@@ -313,8 +313,18 @@
   (() => {
     const button = document.querySelector('[data-mdf-top]');
     if (!button) return;
-    const toggle = () => { button.hidden = window.scrollY < 600; };
-    window.addEventListener('scroll', toggle, { passive: true });
+    // Read scroll position at most once per frame and only touch the DOM when visibility changes.
+    let queued = false;
+    const toggle = () => {
+      queued = false;
+      const hide = window.scrollY < 600;
+      if (button.hidden !== hide) button.hidden = hide;
+    };
+    window.addEventListener('scroll', () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(toggle);
+    }, { passive: true });
     toggle();
     button.addEventListener('click', (event) => {
       event.preventDefault();

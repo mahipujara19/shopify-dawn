@@ -1,4 +1,18 @@
-{%- assign s = section.settings -%}
+{%- liquid
+  assign s = section.settings
+
+  # Shoppers only see tabs whose collection exists and has products (e.g. not deleted or emptied).
+  # The theme editor shows every tab, with placeholder cards, so the merchant can fix empty ones.
+  assign first_tab = 0
+  assign first_tab_url = routes.all_products_collection_url
+  for block in section.blocks
+    if request.design_mode or block.settings.collection.products_count > 0
+      assign first_tab = forloop.index
+      assign first_tab_url = block.settings.collection.url | default: routes.all_products_collection_url
+      break
+    endif
+  endfor
+-%}
 
 {{ 'component-card.css' | asset_url | stylesheet_tag }}
 {{ 'component-price.css' | asset_url | stylesheet_tag }}
@@ -11,6 +25,7 @@
   <script src="{{ 'quick-add.js' | asset_url }}" defer="defer"></script>
 {%- endif -%}
 
+{%- if first_tab > 0 -%}
 <section
   id="ModularTabbedProducts-{{ section.id }}"
   class="mtp"
@@ -33,10 +48,10 @@
           <h2 class="mtp__heading">{{ s.heading | escape }}</h2>
         {%- endif -%}
       </div>
-      {%- if s.shop_all_label != blank and section.blocks.size > 0 -%}
+      {%- if s.shop_all_label != blank -%}
         <a
           class="mtp__shop-all"
-          href="{{ section.blocks.first.settings.collection.url | default: routes.all_products_collection_url }}"
+          href="{{ first_tab_url }}"
         >
           {{- s.shop_all_label | escape }}
           <span aria-hidden="true">&rarr;</span>
@@ -47,14 +62,17 @@
     <div class="mtp__bar">
         <div class="mtp__tabs" role="tablist" aria-label="{{ s.heading | default: 'Products' | escape }}">
           {%- for block in section.blocks -%}
+            {%- unless request.design_mode or block.settings.collection.products_count > 0 -%}
+              {%- continue -%}
+            {%- endunless -%}
             <button
               type="button"
               role="tab"
               class="mtp__tab"
               id="MtpTab-{{ section.id }}-{{ forloop.index }}"
               aria-controls="MtpPanel-{{ section.id }}-{{ forloop.index }}"
-              aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
-              tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+              aria-selected="{% if forloop.index == first_tab %}true{% else %}false{% endif %}"
+              tabindex="{% if forloop.index == first_tab %}0{% else %}-1{% endif %}"
               data-url="{{ block.settings.collection.url | default: routes.all_products_collection_url }}"
               {{ block.shopify_attributes }}
             >
@@ -66,13 +84,16 @@
     </div>
 
     {%- for block in section.blocks -%}
+      {%- unless request.design_mode or block.settings.collection.products_count > 0 -%}
+        {%- continue -%}
+      {%- endunless -%}
       {%- assign tab_index = forloop.index -%}
       <div
         class="mtp__panel"
         role="tabpanel"
         id="MtpPanel-{{ section.id }}-{{ tab_index }}"
         aria-labelledby="MtpTab-{{ section.id }}-{{ tab_index }}"
-        {% unless forloop.first %}
+        {% unless tab_index == first_tab %}
           hidden
         {% endunless %}
       >
@@ -113,6 +134,7 @@
     {%- endfor -%}
   </modular-tabs>
 </section>
+{%- endif -%}
 
 {% stylesheet %}
   modular-tabs { display: block; }
