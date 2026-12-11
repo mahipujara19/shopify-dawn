@@ -281,11 +281,11 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
           const items = document.querySelectorAll('.cart-item');
 
           if (parsedState.errors) {
+            // The store can still have changed the line (e.g. "Only 6 items were added
+            // due to availability" sets it to 6), so redraw from the real cart instead of
+            // putting the old quantity back. The error is shown on the line afterwards.
             quantityElement.value = quantityElement.getAttribute('value');
-            this.updateLiveRegions(line, parsedState.errors);
-            this.querySelector(`#CartItem-${line}, #CartDrawer-Item-${line}`)
-              ?.querySelector(`[name="${name}"]`)
-              ?.focus();
+            this.refreshAfterError(line, name, parsedState.errors, sectionsToRender, variantId);
             return;
           }
 
@@ -350,6 +350,38 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
         console.error(e);
       });
     CartItems.pendingQuantitySaves.add(save);
+  }
+
+  /**
+   * Re-render the cart from the store's current state after a rejected change, then show
+   * the error on the line. Falls back to the plain error message if the refresh fails.
+   */
+  refreshAfterError(line, name, errorMessage, sectionsToRender, variantId) {
+    const sectionIds = sectionsToRender.map((section) => section.section).join(',');
+    Promise.all([
+      fetch(`${routes.cart_url}?sections=${encodeURIComponent(sectionIds)}`).then((response) => response.json()),
+      fetch(`${routes.cart_url}.js`).then((response) => response.json()),
+    ])
+      .then(([sections, cart]) => {
+        this.classList.toggle('is-empty', cart.item_count === 0);
+        document.getElementById('main-cart-footer')?.classList.toggle('is-empty', cart.item_count === 0);
+        document.querySelector('cart-drawer')?.classList.toggle('is-empty', cart.item_count === 0);
+        sectionsToRender.forEach((section) => {
+          const html = sections[section.section];
+          const container = document.getElementById(section.id);
+          if (!html || !container) return;
+          const elementToReplace = container.querySelector(section.selector) || container;
+          elementToReplace.innerHTML = this.getSectionInnerHTML(html, section.selector);
+        });
+        publish(PUB_SUB_EVENTS.cartUpdate, { source: 'cart-items', cartData: cart, variantId: variantId });
+      })
+      .catch((e) => console.error(e))
+      .finally(() => {
+        this.updateLiveRegions(line, errorMessage);
+        this.querySelector(`#CartItem-${line}, #CartDrawer-Item-${line}`)
+          ?.querySelector(`[name="${name}"]`)
+          ?.focus();
+      });
   }
 
   createCartLinesUpdateEvent(action, variantId, quantity, lineKey) {

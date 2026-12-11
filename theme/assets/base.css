@@ -195,6 +195,43 @@ body:has(.section-header .drawer-menu) .announcement-bar-section .page-width {
   margin: 7rem auto;
 }
 
+.content-for-layout .shopify-policy__container {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 2.7rem 1.5rem 3.6rem;
+}
+
+.content-for-layout .shopify-policy__title,
+.content-for-layout .shopify-policy__remote-policy-heading-wrapper {
+  text-align: left;
+}
+
+.content-for-layout .shopify-policy__title h1,
+.content-for-layout .shopify-policy__remote-policy-heading-wrapper h1 {
+  font-size: calc(var(--font-heading-scale) * 4rem);
+  margin: 0 0 3rem;
+}
+
+@media screen and (min-width: 750px) {
+  .content-for-layout .shopify-policy__container {
+    padding: 3.6rem 9rem 4.8rem;
+  }
+
+  .content-for-layout .shopify-policy__title h1,
+  .content-for-layout .shopify-policy__remote-policy-heading-wrapper h1 {
+    font-size: calc(var(--font-heading-scale) * 5.2rem);
+    margin-bottom: 4rem;
+  }
+}
+
+@media screen and (min-width: 990px) {
+  .content-for-layout .shopify-policy__container {
+    max-width: 72.6rem;
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
 .rte-width {
   max-width: 82rem;
   margin: 0 auto 2rem;
